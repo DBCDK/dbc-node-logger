@@ -1,4 +1,5 @@
 def ownerSlack = "fe-drift"
+def workerNode = "devel13"
 
 pipeline {
     triggers {
@@ -7,11 +8,11 @@ pipeline {
         )
     }
     environment {
-        NPM_TOKEN  = credentials('npm-token')
+        NPM_TOKEN = credentials('npm-token')
     }
     agent {
         docker {
-            label "devel10-head"
+            label workerNode
             image "docker.dbc.dk/dbc-node:latest"
             args  "-v /home/isworker:/home/isworker"
             alwaysPull true
@@ -33,19 +34,19 @@ pipeline {
                     # check if version has been published
                     npx is-published-to-npm
                 """
-            }            
+            }
 
         }
         stage('publish') {
             when {
-                branch "master" 
+                branch "master"
             }
             steps {
                 sh """
                     npm set //registry.npmjs.org/:_authToken=${NPM_TOKEN}
                     npm publish
                 """
-            }            
+            }
         }
     }
     post {
@@ -55,7 +56,7 @@ pipeline {
                     color: 'warning',
                     message: "${env.JOB_NAME} #${env.BUILD_NUMBER} failed and needs attention: ${env.BUILD_URL}",
                     tokenCredentialId: 'slack-global-integration-token')
-            }    
+            }
         }
         success {
             script {
